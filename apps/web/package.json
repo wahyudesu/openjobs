@@ -9,7 +9,12 @@
 		"check-types": "vite build && tsc --noEmit",
 		"test:sites": "node scripts/test-sites.mjs",
 		"warm": "node scripts/warm-cache.mjs",
-		"env:generate": "varlock codegen"
+		"env:generate": "varlock codegen",
+		"dev:cw": "DEPLOY_TARGET=cloudflare vite dev",
+		"build:cw": "DEPLOY_TARGET=cloudflare vite build",
+		"preview:cw": "DEPLOY_TARGET=cloudflare vite preview",
+		"deploy:cw": "DEPLOY_TARGET=cloudflare vite build && wrangler deploy",
+		"cf-typegen": "wrangler types"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.7.0",
@@ -50,6 +55,7 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@vitejs/plugin-react": "^6.4.0",
+		"cf": "^1.4.0",
 		"jsdom": "^31.3.0",
 		"typescript": "catalog:",
 		"vite": "^8.4.6",

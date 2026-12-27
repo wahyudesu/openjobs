@@ -39,10 +39,9 @@ export default defineConfig(({ command }) => {
 			...(isDev ? [varlockVitePlugin({ ssrInjectMode: "auto-load" })] : []),
 			...(useCloudflare
 				? [cloudflare({ viteEnvironment: { name: "ssr" } })]
-				: []),
+				: [nitro({ preset: "node-server" })]),
 			tailwindcss(),
 			tanstackStart(),
-			nitro({ preset: "node-server" }),
 			viteReact(),
 		],
 	};

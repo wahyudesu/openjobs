@@ -17,11 +17,11 @@
 		"env:generate": "varlock codegen --path ./apps/web/",
 		"postinstall": "varlock codegen --path ./apps/web/",
 		"check": "biome check --write .",
-		"dev:cw": "vite dev",
-		"build:cw": "vite build",
-		"preview:cw": "vite preview",
-		"deploy:cw": "npm run build && wrangler deploy",
-		"cf-typegen": "wrangler types"
+		"dev:cw": "pnpm --filter web dev:cw",
+		"build:cw": "pnpm --filter web build:cw",
+		"preview:cw": "pnpm --filter web preview:cw",
+		"deploy:cw": "pnpm --filter web deploy:cw",
+		"cf-typegen": "pnpm --filter web cf-typegen"
 	},
 	"dependencies": {
 		"zod": "catalog:"
