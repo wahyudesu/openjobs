@@ -78,11 +78,11 @@
 	},
 	"overrides": [
 		{
-			"includes": ["apps/web/src/components/ui/**"],
+			"includes": ["src/components/ui/**"],
 			"linter": { "enabled": false }
 		},
 		{
-			"includes": ["apps/web/src/components/dotmatrix-loader.css"],
+			"includes": ["src/components/dotmatrix-loader.css"],
 			"linter": { "enabled": false }
 		}
 	]

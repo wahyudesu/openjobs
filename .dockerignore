@@ -12,6 +12,7 @@
 .turbo
 
 **/.wrangler
+**/.cloudflare
 **/.alchemy
 **/.expo
 **/.vercel

@@ -8,7 +8,7 @@ cached in Redis.
 
 - **TypeScript** - Type-safe codebase
 - **TanStack Start** - SSR framework with TanStack Router
-- **TailwindCSS + shadcn/ui** - UI lives in `apps/web/src/components/ui`
+- **TailwindCSS + shadcn/ui** - UI lives in `src/components/ui`
 - **Self-hosted browser rendering** - Lightpanda over CDP (no local Chromium needed)
 - **Redis** - shared HTML cache and per-IP rate limiting
 - **Docker Compose** - web + lightpanda + redis in one stack
@@ -18,7 +18,7 @@ cached in Redis.
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env
+cp .env.example .env
 docker compose up -d lightpanda redis
 pnpm dev
 ```
@@ -86,19 +86,17 @@ proxy at the published `WEB_PORT` (default `3001`).
 
 ## Environment & schema
 
-Each app owns its environment schema in `apps/web/.env.schema`. Varlock
-generates `apps/web/src/env.ts` during installation. Run `pnpm run env:generate`
+Environment schema ada di `.env.schema`. Varlock
+generates `src/env.ts` during installation. Run `pnpm run env:generate`
 after changing a schema. Commit schemas, and keep secrets in ignored env files.
 
 ## UI customization
 
-All UI lives inside `apps/web`:
+- Design tokens and global styles: `src/styles/globals.css`
+- Shared primitives: `src/components/ui/*`
+- shadcn aliases/config: `components.json`
 
-- Design tokens and global styles: `apps/web/src/styles/globals.css`
-- Shared primitives: `apps/web/src/components/ui/*`
-- shadcn aliases/config: `apps/web/components.json`
-
-Add more shadcn blocks from `apps/web`:
+Add more shadcn blocks:
 
 ```bash
 npx shadcn@latest add accordion dialog popover sheet table
@@ -112,17 +110,20 @@ Run checks: `pnpm run check`
 
 ```
 openjobs/
-├── apps/
-│   └── web/         # Fullstack application (React + TanStack Start)
+├── src/                 # Fullstack app (React + TanStack Start)
+├── public/
+├── scripts/
+├── Dockerfile
+├── cloudflare.config.ts
 ├── docker-compose.yml
+├── vite.config.ts
 └── package.json
 ```
 
 ## Available scripts
 
 - `pnpm run dev`: Start web app in development mode
-- `pnpm run build`: Build all applications
-- `pnpm run dev:web`: Start only the web application
+- `pnpm run build`: Build app (Node/nitro untuk Docker)
 - `pnpm run check-types`: Check TypeScript types
 - `pnpm run check`: Run Biome formatting and linting
 - `pnpm run docker:build`: Build the Docker Compose images
@@ -134,3 +135,13 @@ openjobs/
 
 The Cloudflare Vite plugin is opt-in. Build with `DEPLOY_TARGET=cloudflare` to
 enable it; otherwise builds target the Node server used by Docker.
+
+```bash
+pnpm run build:cw   # build worker ke .cloudflare/output
+pnpm run deploy:cw  # build + cf deploy --prebuilt
+```
+
+Di Workers Builds, set build command `pnpm run build:cw` dan deploy command
+`pnpm exec cf deploy --prebuilt`. Worker config ada di
+`cloudflare.config.ts` (butuh `nodejs_compat`); env/secrets di-set di
+dashboard Cloudflare atau via `cf deploy --secrets-file`.
