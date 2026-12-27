@@ -1,0 +1,3 @@
+{
+  "extends": "@openjobs/config/tsconfig.base.json"
+}
