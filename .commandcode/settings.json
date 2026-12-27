@@ -6,7 +6,10 @@
       "Shell(cat:*)",
       "Shell(node \"/home/wahyudesu/Workspace/openjobs/.agents/skills/security-audit/advise.cjs\" --repo /home/wahyudesu/Workspace/openjobs)",
       "Shell(df -h / /home 2>/dev/null; echo \"---\"; du -sh ~ 2>/dev/null; echo \"---\"; ls -la ~)",
-      "Shell(ls -la .agents 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \".agents\" -not -path \"*/node_modules/*\" 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \"agents*\" -not -path \"*/node_modules/*\" 2>/dev/null)"
+      "Shell(ls -la .agents 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \".agents\" -not -path \"*/node_modules/*\" 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \"agents*\" -not -path \"*/node_modules/*\" 2>/dev/null)",
+      "Shell(curl -s -i https://openjobs.bun-hono-backend.workers.dev/)",
+      "Shell(gzip:*)",
+      "Shell(find:*)"
     ],
     "deny": [],
     "defaultMode": "default"

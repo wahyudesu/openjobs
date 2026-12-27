@@ -1,5 +1,15 @@
-import { type Browser, chromium, type Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import { env } from "@/lib/env";
+
+let chromiumPromise: Promise<typeof import("playwright-core").chromium> | null =
+	null;
+
+function getChromium(): Promise<typeof import("playwright-core").chromium> {
+	if (!chromiumPromise) {
+		chromiumPromise = import("playwright-core").then((mod) => mod.chromium);
+	}
+	return chromiumPromise;
+}
 
 export const BROWSER_UA =
 	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -60,11 +70,12 @@ export function hasLightpandaFallback(): boolean {
 	return Boolean(env.LIGHTPANDA_FALLBACK_WS_ENDPOINT);
 }
 
-function connectCdp(target: {
+async function connectCdp(target: {
 	url: string;
 	timeout: number;
 	headers?: Record<string, string>;
 }): Promise<Browser> {
+	const chromium = await getChromium();
 	return chromium.connectOverCDP(target.url, {
 		timeout: target.timeout,
 		...(target.headers ? { headers: target.headers } : {}),
@@ -72,6 +83,7 @@ function connectCdp(target: {
 }
 
 async function connectSteel(): Promise<Browser> {
+	const chromium = await getChromium();
 	if (env.STEEL_WS_ENDPOINT) {
 		return chromium.connectOverCDP(env.STEEL_WS_ENDPOINT, {
 			timeout: 10_000,
@@ -114,6 +126,7 @@ async function connectSteel(): Promise<Browser> {
 }
 
 async function connectCloudflare(): Promise<Browser> {
+	const chromium = await getChromium();
 	const accountId = env.CLOUDFLARE_ACCOUNT_ID;
 	const apiToken = env.CLOUDFLARE_API_TOKEN;
 	if (!accountId || !apiToken) {
