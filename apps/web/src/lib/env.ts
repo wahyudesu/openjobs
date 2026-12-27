@@ -1,21 +1,47 @@
 const env = {
-	CLOUDFLARE_ACCOUNT_ID: process.env.CLOUDFLARE_ACCOUNT_ID,
-	CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN,
-	BROWSER_TYPE: process.env.BROWSER_TYPE as
-		| "lightpanda"
-		| "steel"
-		| "cloudflare"
-		| undefined,
-	LIGHTPANDA_WS_ENDPOINT: process.env.LIGHTPANDA_WS_ENDPOINT,
-	LIGHTPANDA_FALLBACK_WS_ENDPOINT: process.env.LIGHTPANDA_FALLBACK_WS_ENDPOINT,
-	LIGHTPANDA_FALLBACK_AUTH: process.env.LIGHTPANDA_FALLBACK_AUTH,
-	STEEL_API_URL: process.env.STEEL_API_URL,
-	STEEL_WS_ENDPOINT: process.env.STEEL_WS_ENDPOINT,
-	STEEL_API_KEY: process.env.STEEL_API_KEY,
-	BROWSER_POOL_SIZE: process.env.BROWSER_POOL_SIZE,
-	BROWSER_MAX_QUEUE: process.env.BROWSER_MAX_QUEUE,
-	RATE_LIMIT_PER_MINUTE: process.env.RATE_LIMIT_PER_MINUTE,
-	REDIS_URL: process.env.REDIS_URL,
+	get CLOUDFLARE_ACCOUNT_ID() {
+		return process.env.CLOUDFLARE_ACCOUNT_ID;
+	},
+	get CLOUDFLARE_API_TOKEN() {
+		return process.env.CLOUDFLARE_API_TOKEN;
+	},
+	get BROWSER_TYPE() {
+		return process.env.BROWSER_TYPE as
+			| "lightpanda"
+			| "steel"
+			| "cloudflare"
+			| undefined;
+	},
+	get LIGHTPANDA_WS_ENDPOINT() {
+		return process.env.LIGHTPANDA_WS_ENDPOINT;
+	},
+	get LIGHTPANDA_FALLBACK_WS_ENDPOINT() {
+		return process.env.LIGHTPANDA_FALLBACK_WS_ENDPOINT;
+	},
+	get LIGHTPANDA_FALLBACK_AUTH() {
+		return process.env.LIGHTPANDA_FALLBACK_AUTH;
+	},
+	get STEEL_API_URL() {
+		return process.env.STEEL_API_URL;
+	},
+	get STEEL_WS_ENDPOINT() {
+		return process.env.STEEL_WS_ENDPOINT;
+	},
+	get STEEL_API_KEY() {
+		return process.env.STEEL_API_KEY;
+	},
+	get BROWSER_POOL_SIZE() {
+		return process.env.BROWSER_POOL_SIZE;
+	},
+	get BROWSER_MAX_QUEUE() {
+		return process.env.BROWSER_MAX_QUEUE;
+	},
+	get RATE_LIMIT_PER_MINUTE() {
+		return process.env.RATE_LIMIT_PER_MINUTE;
+	},
+	get REDIS_URL() {
+		return process.env.REDIS_URL;
+	},
 } as const;
 
 export { env };

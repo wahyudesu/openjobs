@@ -13,8 +13,7 @@
 		"dev:cw": "DEPLOY_TARGET=cloudflare vite dev",
 		"build:cw": "DEPLOY_TARGET=cloudflare vite build",
 		"preview:cw": "DEPLOY_TARGET=cloudflare vite preview",
-		"deploy:cw": "DEPLOY_TARGET=cloudflare vite build && wrangler deploy",
-		"cf-typegen": "wrangler types"
+		"deploy:cw": "DEPLOY_TARGET=cloudflare vite build && cf deploy --prebuilt"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.7.0",

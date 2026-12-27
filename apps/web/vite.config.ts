@@ -24,7 +24,9 @@ function devApiBypass(): Plugin {
 }
 
 export default defineConfig(({ command }) => {
-	const useCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
+	const useCloudflare =
+		process.env.DEPLOY_TARGET === "cloudflare" ||
+		process.env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT === "true";
 	const isDev = command === "serve";
 
 	return {

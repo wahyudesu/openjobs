@@ -18,8 +18,8 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
 	return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 }
 
-const POOL_SIZE = parsePositiveInt(env.BROWSER_POOL_SIZE, 4);
-const POOL_MAX_QUEUE = parsePositiveInt(env.BROWSER_MAX_QUEUE, 12);
+const poolSize = () => parsePositiveInt(env.BROWSER_POOL_SIZE, 4);
+const poolMaxQueue = () => parsePositiveInt(env.BROWSER_MAX_QUEUE, 12);
 
 interface LightpandaTarget {
 	url: string;
@@ -206,6 +206,7 @@ function createPool(
 	isAvailable: () => boolean = () => true,
 ): BrowserPool {
 	const slots = Array.from({ length: size }, () => createSlot(connect));
+	const maxQueue = poolMaxQueue();
 
 	const pool: BrowserPool = {
 		name,
@@ -216,7 +217,7 @@ function createPool(
 			if (!isAvailable()) {
 				throw new Error(`Provider ${name} tidak dikonfigurasi`);
 			}
-			if (pool.pending >= size + POOL_MAX_QUEUE) {
+			if (pool.pending >= size + maxQueue) {
 				throw new BrowserPoolBusyError(name);
 			}
 
@@ -271,7 +272,7 @@ function getHostedPool(): BrowserPool {
 	if (!hostedPool) {
 		hostedPool = createPool(
 			"lightpanda-hosted",
-			POOL_SIZE,
+			poolSize(),
 			() => {
 				const target = lightpandaTarget("hosted");
 				if (!target) {
@@ -289,7 +290,7 @@ function getFallbackPool(): BrowserPool {
 	if (!fallbackPool) {
 		fallbackPool = createPool(
 			"lightpanda-fallback",
-			POOL_SIZE,
+			poolSize(),
 			() => {
 				const target = lightpandaTarget("fallback");
 				if (!target) {
@@ -307,7 +308,7 @@ function getFallbackPool(): BrowserPool {
 
 function getSteelPool(): BrowserPool {
 	if (!steelPool) {
-		steelPool = createPool("steel", POOL_SIZE, connectSteel, () =>
+		steelPool = createPool("steel", poolSize(), connectSteel, () =>
 			Boolean(env.STEEL_API_URL || env.STEEL_WS_ENDPOINT),
 		);
 	}
@@ -318,7 +319,7 @@ function getCloudflarePool(): BrowserPool {
 	if (!cloudflarePool) {
 		cloudflarePool = createPool(
 			"cloudflare",
-			POOL_SIZE,
+			poolSize(),
 			connectCloudflare,
 			() => Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN),
 		);

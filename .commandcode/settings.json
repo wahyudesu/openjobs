@@ -5,7 +5,8 @@
       "Shell(ls -la && ls -la apps/web && cat .gitignore 2>/dev/null; cat apps/web/.gitignore 2>/dev/null; git diff --stat)",
       "Shell(cat:*)",
       "Shell(node \"/home/wahyudesu/Workspace/openjobs/.agents/skills/security-audit/advise.cjs\" --repo /home/wahyudesu/Workspace/openjobs)",
-      "Shell(df -h / /home 2>/dev/null; echo \"---\"; du -sh ~ 2>/dev/null; echo \"---\"; ls -la ~)"
+      "Shell(df -h / /home 2>/dev/null; echo \"---\"; du -sh ~ 2>/dev/null; echo \"---\"; ls -la ~)",
+      "Shell(ls -la .agents 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \".agents\" -not -path \"*/node_modules/*\" 2>/dev/null; echo \"---\"; find . -maxdepth 3 -name \"agents*\" -not -path \"*/node_modules/*\" 2>/dev/null)"
     ],
     "deny": [],
     "defaultMode": "default"

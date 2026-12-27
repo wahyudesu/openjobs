@@ -20,8 +20,7 @@
 		"dev:cw": "pnpm --filter web dev:cw",
 		"build:cw": "pnpm --filter web build:cw",
 		"preview:cw": "pnpm --filter web preview:cw",
-		"deploy:cw": "pnpm --filter web deploy:cw",
-		"cf-typegen": "pnpm --filter web cf-typegen"
+		"deploy:cw": "pnpm --filter web deploy:cw"
 	},
 	"dependencies": {
 		"zod": "catalog:"
