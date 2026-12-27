@@ -5,14 +5,29 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-      secrets:
-        - web_env
     init: true
     ports:
-      - "3001:3001"
-    env_file:
-      - path: apps/web/.env
-        required: false
+      - "${WEB_PORT:-3001}:3001"
+    environment:
+      NODE_ENV: production
+      BROWSER_TYPE: ${BROWSER_TYPE:-lightpanda}
+      LIGHTPANDA_WS_ENDPOINT: ${LIGHTPANDA_WS_ENDPOINT:-ws://lightpanda:9222}
+      LIGHTPANDA_FALLBACK_WS_ENDPOINT: ${LIGHTPANDA_FALLBACK_WS_ENDPOINT:-}
+      LIGHTPANDA_FALLBACK_AUTH: ${LIGHTPANDA_FALLBACK_AUTH:-}
+      STEEL_API_URL: ${STEEL_API_URL:-}
+      STEEL_WS_ENDPOINT: ${STEEL_WS_ENDPOINT:-}
+      STEEL_API_KEY: ${STEEL_API_KEY:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      BROWSER_POOL_SIZE: ${BROWSER_POOL_SIZE:-4}
+      BROWSER_MAX_QUEUE: ${BROWSER_MAX_QUEUE:-12}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    depends_on:
+      redis:
+        condition: service_healthy
+      lightpanda:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -27,7 +42,48 @@ services:
       start_period: 10s
     restart: unless-stopped
 
-# BuildKit makes these available only while install/build commands run.
-secrets:
-  web_env:
-    file: apps/web/.env
+  lightpanda:
+    image: lightpanda/browser:latest
+    command:
+      [
+        "/bin/lightpanda",
+        "serve",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "9222",
+        "--advertise-host",
+        "lightpanda",
+        "--log_level",
+        "info",
+      ]
+    environment:
+      LIGHTPANDA_DISABLE_TELEMETRY: "true"
+    ports:
+      - "127.0.0.1:${LIGHTPANDA_PORT:-9222}:9222"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Opsional: Steel Browser sebagai provider alternatif.
+  # docker compose --profile steel up -d --build
+  # lalu set BROWSER_TYPE=steel + STEEL_API_URL=http://steel:3000
+  steel:
+    image: ghcr.io/steel-dev/steel-browser:latest
+    profiles: ["steel"]
+    restart: unless-stopped
+
+volumes:
+  redis-data:

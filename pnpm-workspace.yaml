@@ -1,9 +1,9 @@
 packages:
   - apps/*
-  - packages/*
 allowBuilds:
   esbuild: true
   sharp: true
+  workerd: true
 catalog:
   zod: ^4.6.7
   typescript: ^6.0.3
@@ -16,3 +16,18 @@ catalog:
   tailwindcss: ^4.3.5
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
+permissions:
+  "@tanstack/react-router":
+    skills: [migrate-from-react-router, react-router, router-query]
+  "@tanstack/react-start":
+    skills: [react-start]
+  varlock:
+    skills: true
+skills:
+  dirs:
+    - .agent/skills
+    - .agents/skills
+    - .claude/skills
+    - .cursor/skills
+    - .gemini/skills
+    - .github/skills

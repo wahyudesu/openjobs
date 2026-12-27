@@ -1,23 +1,31 @@
 import { Link } from "@tanstack/react-router";
 
-export default function Header() {
-  const links = [{ to: "/", label: "Home" }] as const;
+import { Button } from "@/components/ui/button";
+import { ModeToggle } from "./mode-toggle";
 
-  return (
-    <div>
-      <div className="flex flex-row items-center justify-between px-2 py-1">
-        <nav className="flex gap-4 text-lg">
-          {links.map(({ to, label }) => {
-            return (
-              <Link key={to} to={to}>
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="flex items-center gap-2"></div>
-      </div>
-      <hr />
-    </div>
-  );
+export default function Header() {
+	return (
+		<div className="flex items-center justify-between p-4">
+			<Link to="/" className="text-lg font-semibold tracking-tight">
+				openjobs
+			</Link>
+			<div className="flex items-center gap-2">
+				<Button
+					variant="ghost"
+					nativeButton={false}
+					render={<Link to="/directory" />}
+				>
+					Directory
+				</Button>
+				<ModeToggle />
+				<Button
+					variant="default"
+					nativeButton={false}
+					render={<Link to="/login" />}
+				>
+					Login
+				</Button>
+			</div>
+		</div>
+	);
 }

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(pnpm:*)",
+      "Shell(ls -la && ls -la apps/web && cat .gitignore 2>/dev/null; cat apps/web/.gitignore 2>/dev/null; git diff --stat)",
+      "Shell(cat:*)",
+      "Shell(node \"/home/wahyudesu/Workspace/openjobs/.agents/skills/security-audit/advise.cjs\" --repo /home/wahyudesu/Workspace/openjobs)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

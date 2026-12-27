@@ -1,105 +1,136 @@
 # openjobs
 
-This project was created with [Better-T-Stack](https://github.com/AmanVarshney01/create-better-t-stack), a modern TypeScript stack that combines React, TanStack Start, Self, and more.
+Job preview app: browse job listings and view the original webpage inside the app
+using a self-hosted browser (Lightpanda CDP, with optional Steel / Cloudflare fallback),
+cached in Redis.
 
 ## Features
 
-- **TypeScript** - For type safety and improved developer experience
+- **TypeScript** - Type-safe codebase
 - **TanStack Start** - SSR framework with TanStack Router
-- **TailwindCSS** - Utility-first CSS for rapid UI development
-- **Shared UI package** - shadcn/ui primitives live in `packages/ui`
-- **Biome** - Linting and formatting
-- **Turborepo** - Optimized monorepo build system
+- **TailwindCSS + shadcn/ui** - UI lives in `apps/web/src/components/ui`
+- **Self-hosted browser rendering** - Lightpanda over CDP (no local Chromium needed)
+- **Redis** - shared HTML cache and per-IP rate limiting
+- **Docker Compose** - web + lightpanda + redis in one stack
+- **Biome + Turborepo** - linting/formatting and monorepo tasks
 
-## Getting Started
-
-First, install the dependencies:
+## Getting Started (local dev)
 
 ```bash
 pnpm install
+cp apps/web/.env.example apps/web/.env
+docker compose up -d lightpanda redis
+pnpm dev
 ```
 
-Then, run the development server:
+Open [http://localhost:3001](http://localhost:3001). Lightpanda is exposed on
+`127.0.0.1:9222` and Redis on `127.0.0.1:6379` for local development.
+
+## Self-hosting via Docker Compose
+
+The compose stack runs:
+
+- `web` - TanStack Start server on port `3001`
+- `lightpanda` - headless browser CDP server (internal `ws://lightpanda:9222`)
+- `redis` - cache + rate limit store (internal `redis://redis:6379`)
+
+Start everything with default settings (no `.env` required):
 
 ```bash
-pnpm run dev
+docker compose up -d --build
 ```
 
-Open [http://localhost:3001](http://localhost:3001) in your browser to see the fullstack application.
-
-## UI Customization
-
-React web apps in this stack share shadcn/ui primitives through `packages/ui`.
-
-- Change design tokens and global styles in `packages/ui/src/styles/globals.css`
-- Update shared primitives in `packages/ui/src/components/*`
-- Adjust shadcn aliases or style config in `packages/ui/components.json` and `apps/web/components.json`
-
-### Add more shared components
-
-Run this from the project root to add more primitives to the shared UI package:
+Check logs / stop:
 
 ```bash
-npx shadcn@latest add accordion dialog popover sheet table -c packages/ui
+pnpm run docker:logs
+pnpm run docker:down
 ```
 
-Import shared components like this:
+### Configuration
 
-```tsx
-import { Button } from "@openjobs/ui/components/button";
+Compose defaults already point `web` at the internal `lightpanda` and `redis`
+services. To override values, copy `.env.example` to `.env` at the repo root
+(or pass env vars on the command line), then re-run `docker compose up -d`.
+
+| Variable                                         | Default (compose)      | Keterangan                               |
+| ------------------------------------------------ | ---------------------- | ---------------------------------------- |
+| `WEB_PORT`                                       | `3001`                 | Host port untuk web                      |
+| `BROWSER_TYPE`                                   | `lightpanda`           | `lightpanda`, `steel`, atau `cloudflare` |
+| `LIGHTPANDA_WS_ENDPOINT`                         | `ws://lightpanda:9222` | Endpoint CDP Lightpanda                  |
+| `LIGHTPANDA_FALLBACK_WS_ENDPOINT`                | _(kosong)_             | Opsional, endpoint CDP cadangan          |
+| `LIGHTPANDA_FALLBACK_AUTH`                       | _(kosong)_             | Authorization header untuk fallback      |
+| `STEEL_API_URL` / `STEEL_WS_ENDPOINT`            | _(kosong)_             | Steel Browser self-hosted                |
+| `STEEL_API_KEY`                                  | _(kosong)_             | API key Steel (opsional)                 |
+| `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` | _(kosong)_             | Cloudflare Browser Rendering             |
+| `REDIS_URL`                                      | `redis://redis:6379`   | Redis untuk cache + rate limit           |
+| `BROWSER_POOL_SIZE`                              | `4`                    | Max koneksi CDP per endpoint             |
+| `BROWSER_MAX_QUEUE`                              | `12`                   | Antrean request per pool                 |
+| `RATE_LIMIT_PER_MINUTE`                          | `120`                  | Rate limit preview/proxy per IP          |
+
+Optional Steel profile:
+
+```bash
+docker compose --profile steel up -d --build
+# lalu set BROWSER_TYPE=steel dan STEEL_API_URL=http://steel:3000 di root .env
 ```
 
-### Add app-specific blocks
+Steel Browser runs one session at a time; connect via `STEEL_WS_ENDPOINT` or
+let the app create sessions through `STEEL_API_URL`.
 
-If you want to add app-specific blocks instead of shared primitives, run the shadcn CLI from `apps/web`.
+### Reverse proxy / HTTPS
 
-## Environment Configuration
+The server honors `X-Forwarded-Proto` and `X-Forwarded-Host`, so it works behind
+TLS-terminating reverse proxies (Dokploy, Coolify, Traefik, nginx). Point the
+proxy at the published `WEB_PORT` (default `3001`).
 
-Each app owns its environment schema in `.env.schema`. Varlock generates `src/env.ts` during installation. Run `pnpm run env:generate` after changing a schema. Commit schemas, and keep secrets in ignored env files or your deployment platform.
+## Environment & schema
 
-Import the generated `ENV` accessor in application code. Shared database and auth packages receive configuration or initialized clients from the application. See [Varlock's monorepo guide](https://varlock.dev/guides/monorepos/).
+Each app owns its environment schema in `apps/web/.env.schema`. Varlock
+generates `apps/web/src/env.ts` during installation. Run `pnpm run env:generate`
+after changing a schema. Commit schemas, and keep secrets in ignored env files.
 
-Bun's automatic env loading is disabled in `bunfig.toml`. The framework integration or server bootstrap loads Varlock. Node deployments must include Varlock and its dependencies alongside the app schema.
+## UI customization
 
-Run standalone Node/Bun tools that use Varlock from the owning app directory so they load that app's schema and env files. `env:generate` only generates TypeScript files; it does not initialize environment values in a subsequent command.
+All UI lives inside `apps/web`:
 
-## Deployment
+- Design tokens and global styles: `apps/web/src/styles/globals.css`
+- Shared primitives: `apps/web/src/components/ui/*`
+- shadcn aliases/config: `apps/web/components.json`
 
-### Docker Compose
+Add more shadcn blocks from `apps/web`:
 
-- Target: web + server
-- Config: `docker-compose.yml` (app Dockerfiles live in `apps/*/Dockerfile`)
-- Build images: pnpm run docker:build
-- Start: pnpm run docker:up
-- Logs: pnpm run docker:logs
-- Stop: pnpm run docker:down
+```bash
+npx shadcn@latest add accordion dialog popover sheet table
+```
 
-Environment variables are read from each app's `.env` file (baked into web builds for public variables) and overridden in `docker-compose.yml` for container networking.
+## Git hooks and formatting
 
-For more details, see the guide on [Deploying with Docker Compose](https://www.better-t-stack.dev/docs/guides/docker).
+Run checks: `pnpm run check`
 
-## Git Hooks and Formatting
-
-- Run checks: `pnpm run check`
-
-## Project Structure
+## Project structure
 
 ```
 openjobs/
 ├── apps/
 │   └── web/         # Fullstack application (React + TanStack Start)
-├── packages/
-│   ├── ui/          # Shared shadcn/ui components and styles
+├── docker-compose.yml
+└── package.json
 ```
 
-## Available Scripts
+## Available scripts
 
-- `pnpm run dev`: Start all applications in development mode
+- `pnpm run dev`: Start web app in development mode
 - `pnpm run build`: Build all applications
 - `pnpm run dev:web`: Start only the web application
-- `pnpm run check-types`: Check TypeScript types across all apps
+- `pnpm run check-types`: Check TypeScript types
 - `pnpm run check`: Run Biome formatting and linting
 - `pnpm run docker:build`: Build the Docker Compose images
 - `pnpm run docker:up`: Build and start the Docker Compose stack
 - `pnpm run docker:logs`: Tail logs from the Docker Compose stack
 - `pnpm run docker:down`: Stop the Docker Compose stack
+
+## Cloudflare deployment (optional)
+
+The Cloudflare Vite plugin is opt-in. Build with `DEPLOY_TARGET=cloudflare` to
+enable it; otherwise builds target the Node server used by Docker.

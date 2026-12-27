@@ -1,22 +1,49 @@
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
-export default defineConfig({
-  server: {
-    port: 3001,
-  },
-  resolve: {
-    tsconfigPaths: true,
-  },
-  plugins: [
-    varlockVitePlugin({ ssrInjectMode: "auto-load" }),
-    tailwindcss(),
-    tanstackStart(),
-    nitro({ preset: "node-server" }),
-    viteReact(),
-  ],
+// Vite dev men-transform URL /api/* (tanpa ekstensi) untuk request subresource
+// (CSS/font/gambar) sehingga route server start tidak terpanggil.
+function devApiBypass(): Plugin {
+	return {
+		name: "dev-api-bypass",
+		apply: "serve",
+		configureServer(server) {
+			server.middlewares.use((req, _res, next) => {
+				if (req.url?.startsWith("/api/")) {
+					req.headers["sec-fetch-dest"] = "document";
+				}
+				next();
+			});
+		},
+	};
+}
+
+export default defineConfig(({ command }) => {
+	const useCloudflare = process.env.DEPLOY_TARGET === "cloudflare";
+	const isDev = command === "serve";
+
+	return {
+		server: {
+			port: 3001,
+		},
+		resolve: {
+			tsconfigPaths: true,
+		},
+		plugins: [
+			devApiBypass(),
+			...(isDev ? [varlockVitePlugin({ ssrInjectMode: "auto-load" })] : []),
+			...(useCloudflare
+				? [cloudflare({ viteEnvironment: { name: "ssr" } })]
+				: []),
+			tailwindcss(),
+			tanstackStart(),
+			nitro({ preset: "node-server" }),
+			viteReact(),
+		],
+	};
 });
