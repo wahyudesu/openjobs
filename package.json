@@ -16,7 +16,12 @@
 		"docker:logs": "docker compose logs -f",
 		"env:generate": "varlock codegen --path ./apps/web/",
 		"postinstall": "varlock codegen --path ./apps/web/",
-		"check": "biome check --write ."
+		"check": "biome check --write .",
+		"dev:cw": "vite dev",
+		"build:cw": "vite build",
+		"preview:cw": "vite preview",
+		"deploy:cw": "npm run build && wrangler deploy",
+		"cf-typegen": "wrangler types"
 	},
 	"dependencies": {
 		"zod": "catalog:"
