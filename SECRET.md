@@ -1,6 +1,6 @@
 Build a production-ready job aggregator that reads job listings and source URLs from an existing database. Users can browse, search, filter by category, sort, and bookmark jobs.
 
-When a job is selected, render its original webpage in an in-app browser preview using **Lightpanda CDP (self-hosted on the server)** or **Steel Browser (self-hosted)**. Do not use Chromium as a fallback or rely on locally installed browsers.
+When a job is selected, render its original webpage in an in-app browser preview using **Lightpanda CDP (self-hosted on the server)** or **Steel Browser (self-hosted)**. Do not use Chromium as a fallback or rely on locally installed browsers. bukan untuk discreenshot yah
 
 No authentication. Prioritize security, reliability, performance, and comprehensive testing. Follow production-grade engineering standards.
 

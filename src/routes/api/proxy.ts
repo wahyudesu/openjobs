@@ -243,7 +243,7 @@ export const Route = createFileRoute("/api/proxy")({
 						});
 					}
 					console.error("Proxy render failed:", error);
-					return htmlResponse(request, proxyErrorPage(url, proxyOrigin), {
+					return htmlResponse(request, proxyErrorPage(url), {
 						headers: { "Cache-Control": "no-store" },
 					});
 				}

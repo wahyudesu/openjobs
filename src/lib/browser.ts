@@ -1,15 +1,10 @@
-import type { Browser, Page } from "playwright-core";
+import {
+	type CdpConnection,
+	type CdpPage,
+	createCdpPage,
+	openCdpConnection,
+} from "@/lib/cdp";
 import { env } from "@/lib/env";
-
-let chromiumPromise: Promise<typeof import("playwright-core").chromium> | null =
-	null;
-
-function getChromium(): Promise<typeof import("playwright-core").chromium> {
-	if (!chromiumPromise) {
-		chromiumPromise = import("playwright-core").then((mod) => mod.chromium);
-	}
-	return chromiumPromise;
-}
 
 export const BROWSER_UA =
 	"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -70,26 +65,26 @@ export function hasLightpandaFallback(): boolean {
 	return Boolean(env.LIGHTPANDA_FALLBACK_WS_ENDPOINT);
 }
 
-async function connectCdp(target: {
+function connectCdp(target: {
 	url: string;
 	timeout: number;
 	headers?: Record<string, string>;
-}): Promise<Browser> {
-	const chromium = await getChromium();
-	return chromium.connectOverCDP(target.url, {
+}): Promise<CdpConnection> {
+	return openCdpConnection({
+		url: target.url,
 		timeout: target.timeout,
-		...(target.headers ? { headers: target.headers } : {}),
+		headers: target.headers,
 	});
 }
 
-async function connectSteel(): Promise<Browser> {
-	const chromium = await getChromium();
+async function connectSteel(): Promise<CdpConnection> {
 	if (env.STEEL_WS_ENDPOINT) {
-		return chromium.connectOverCDP(env.STEEL_WS_ENDPOINT, {
+		return openCdpConnection({
+			url: env.STEEL_WS_ENDPOINT,
 			timeout: 10_000,
-			...(env.STEEL_API_KEY
-				? { headers: { "steel-api-key": env.STEEL_API_KEY } }
-				: {}),
+			headers: env.STEEL_API_KEY
+				? { "steel-api-key": env.STEEL_API_KEY }
+				: undefined,
 		});
 	}
 
@@ -122,11 +117,10 @@ async function connectSteel(): Promise<Browser> {
 	if (!wsUrl) {
 		throw new Error("Response Steel tidak berisi websocketUrl");
 	}
-	return chromium.connectOverCDP(wsUrl, { timeout: 10_000 });
+	return openCdpConnection({ url: wsUrl, timeout: 10_000 });
 }
 
-async function connectCloudflare(): Promise<Browser> {
-	const chromium = await getChromium();
+async function connectCloudflare(): Promise<CdpConnection> {
 	const accountId = env.CLOUDFLARE_ACCOUNT_ID;
 	const apiToken = env.CLOUDFLARE_API_TOKEN;
 	if (!accountId || !apiToken) {
@@ -135,7 +129,8 @@ async function connectCloudflare(): Promise<Browser> {
 		);
 	}
 	const endpoint = `wss://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/devtools/browser?keep_alive=600000`;
-	return chromium.connectOverCDP(endpoint, {
+	return openCdpConnection({
+		url: endpoint,
 		timeout: 10_000,
 		headers: { Authorization: `Bearer ${apiToken}` },
 	});
@@ -144,21 +139,21 @@ async function connectCloudflare(): Promise<Browser> {
 interface PoolSlot {
 	queue: Promise<unknown>;
 	pending: number;
-	getBrowser: () => Promise<Browser>;
+	getBrowser: () => Promise<CdpConnection>;
 	reset: () => void;
 	close: () => Promise<void>;
 }
 
-function createSlot(connect: () => Promise<Browser>): PoolSlot {
-	let browser: Browser | null = null;
-	let connecting: Promise<Browser> | null = null;
+function createSlot(connect: () => Promise<CdpConnection>): PoolSlot {
+	let connection: CdpConnection | null = null;
+	let connecting: Promise<CdpConnection> | null = null;
 
-	const getBrowser = async (): Promise<Browser> => {
-		if (browser?.isConnected()) return browser;
+	const getBrowser = async (): Promise<CdpConnection> => {
+		if (connection?.isConnected()) return connection;
 		if (!connecting) {
 			connecting = connect()
 				.then((connected) => {
-					browser = connected;
+					connection = connected;
 					return connected;
 				})
 				.finally(() => {
@@ -173,34 +168,29 @@ function createSlot(connect: () => Promise<Browser>): PoolSlot {
 		pending: 0,
 		getBrowser,
 		reset: () => {
-			browser = null;
+			connection = null;
 			connecting = null;
 		},
 		close: async () => {
-			if (browser) {
-				await browser.close().catch(() => {});
-				browser = null;
+			if (connection) {
+				connection.close();
+				connection = null;
 			}
 		},
 	};
 }
 
-async function createPageForSlot(slot: PoolSlot): Promise<Page> {
-	let browser = await slot.getBrowser();
-	if (!browser.isConnected()) {
+async function createPageForSlot(slot: PoolSlot): Promise<CdpPage> {
+	let connection = await slot.getBrowser();
+	if (!connection.isConnected()) {
 		slot.reset();
-		browser = await slot.getBrowser();
+		connection = await slot.getBrowser();
 	}
 
-	// Context baru per request untuk isolasi session; connection dipakai ulang
-	const context = await browser.newContext({
+	return createCdpPage(connection, {
 		locale: "id-ID",
 		userAgent: BROWSER_UA,
 	});
-	await context.addInitScript(() => {
-		Object.defineProperty(navigator, "webdriver", { get: () => undefined });
-	});
-	return context.newPage();
 }
 
 interface BrowserPool {
@@ -208,14 +198,14 @@ interface BrowserPool {
 	size: number;
 	pending: number;
 	isAvailable: () => boolean;
-	run: <T>(fn: (page: Page) => Promise<T>) => Promise<T>;
+	run: <T>(fn: (page: CdpPage) => Promise<T>) => Promise<T>;
 	close: () => Promise<void>;
 }
 
 function createPool(
 	name: string,
 	size: number,
-	connect: () => Promise<Browser>,
+	connect: () => Promise<CdpConnection>,
 	isAvailable: () => boolean = () => true,
 ): BrowserPool {
 	const slots = Array.from({ length: size }, () => createSlot(connect));
@@ -243,7 +233,7 @@ function createPool(
 			pool.pending += 1;
 
 			const task = slot.queue.then(async () => {
-				let page: Page;
+				let page: CdpPage;
 				try {
 					page = await createPageForSlot(slot);
 				} catch {
@@ -253,10 +243,7 @@ function createPool(
 				try {
 					return await fn(page);
 				} finally {
-					await page
-						.context()
-						.close()
-						.catch(() => {});
+					await page.close().catch(() => {});
 				}
 			});
 			slot.queue = task.catch(() => {});
@@ -359,7 +346,7 @@ function poolsForMode(mode: BrowserMode): BrowserPool[] {
 
 async function runWithPools<T>(
 	pools: BrowserPool[],
-	fn: (page: Page) => Promise<T>,
+	fn: (page: CdpPage) => Promise<T>,
 ): Promise<T> {
 	let lastError: unknown = null;
 	let busyError: BrowserPoolBusyError | null = null;
@@ -387,7 +374,7 @@ async function runWithPools<T>(
 }
 
 export async function withPage<T>(
-	fn: (page: Page) => Promise<T>,
+	fn: (page: CdpPage) => Promise<T>,
 	mode?: BrowserMode,
 ): Promise<T> {
 	const targetMode = mode || env.BROWSER_TYPE || "lightpanda";
@@ -395,7 +382,7 @@ export async function withPage<T>(
 }
 
 export async function withFallbackPage<T>(
-	fn: (page: Page) => Promise<T>,
+	fn: (page: CdpPage) => Promise<T>,
 ): Promise<T> {
 	if (!hasLightpandaFallback()) {
 		throw new Error("LIGHTPANDA_FALLBACK_WS_ENDPOINT belum dikonfigurasi");
@@ -410,8 +397,8 @@ export async function closeBrowsers(): Promise<void> {
 	await Promise.all(pools.map((pool) => pool.close()));
 }
 
-export async function navigate(page: Page, url: string): Promise<void> {
-	await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 });
+export async function navigate(page: CdpPage, url: string): Promise<void> {
+	await page.goto(url, { timeout: 20_000 });
 
 	// Tunggu konten awal muncul (untuk situs CSR seperti LinkedIn) tanpa
 	// membuang waktu penuh menunggu networkidle.
@@ -433,8 +420,8 @@ export async function navigate(page: Page, url: string): Promise<void> {
  * Load URL dan ambil HTML final. Pakai evaluate(documentElement.outerHTML)
  * karena jauh lebih cepat daripada page.content() di Lightpanda.
  */
-export async function loadHtml(page: Page, url: string): Promise<string> {
-	await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 });
+export async function loadHtml(page: CdpPage, url: string): Promise<string> {
+	await page.goto(url, { timeout: 20_000 });
 	const deadline = Date.now() + 1_500;
 	let lastHtml = "";
 	while (true) {

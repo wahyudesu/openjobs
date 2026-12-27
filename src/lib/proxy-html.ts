@@ -128,21 +128,17 @@ export function proxyBusyPage(): string {
 </html>`;
 }
 
-export function proxyErrorPage(url: string, proxyOrigin: string): string {
-	const encoded = encodeURIComponent(url);
-	const screenshot = `${proxyOrigin}/api/preview?url=${encoded}`;
+export function proxyErrorPage(url: string): string {
 	const safeUrl = escapeHtmlAttr(url);
-	const safeScreenshot = escapeHtmlAttr(screenshot);
 	return `<!doctype html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
-    <title>Preview gagal dimuat</title>
+    <title>Preview tidak bisa ditampilkan</title>
     <style>
       body { font-family: system-ui, sans-serif; display: flex; flex-direction: column;
              align-items: center; justify-content: center; gap: 16px; min-height: 100vh;
              margin: 0; background: #fff; color: #333; text-align: center; padding: 24px; }
-      img { max-width: 100%; max-height: 60vh; border: 1px solid #ddd; border-radius: 6px; }
       .btn { display: inline-block; padding: 8px 14px; border: 1px solid #ccc; border-radius: 6px;
              text-decoration: none; color: #333; font-size: 14px; }
       .btn:hover { background: #f5f5f5; }
@@ -150,9 +146,8 @@ export function proxyErrorPage(url: string, proxyOrigin: string): string {
     </style>
   </head>
   <body>
-    <strong>Gagal merender website ini</strong>
+    <strong>Maaf, website ini sedang tidak bisa ditampilkan</strong>
     <p>Halaman mungkin membutuhkan login atau menolak akses dari browser otomatis.</p>
-    <img src="${safeScreenshot}" alt="Pratinjau website" />
     <a class="btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer">Buka di tab baru</a>
   </body>
 </html>`;
