@@ -139,15 +139,6 @@ export const Route = createFileRoute("/api/asset")({
 						"Content-Type": "text/css; charset=utf-8",
 						Vary: "Accept-Encoding",
 					};
-					const accept = request.headers.get("accept-encoding") ?? "";
-					if (accept.includes("gzip")) {
-						const stream = new Blob([rewritten])
-							.stream()
-							.pipeThrough(new CompressionStream("gzip"));
-						return new Response(stream, {
-							headers: { ...headers, "Content-Encoding": "gzip" },
-						});
-					}
 					return new Response(rewritten, { headers });
 				}
 

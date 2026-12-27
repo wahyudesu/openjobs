@@ -113,11 +113,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 	});
 }
 
-async function htmlResponse(
-	request: Request,
+function htmlResponse(
 	html: string,
 	init?: { status?: number; headers?: Record<string, string> },
-): Promise<Response> {
+): Response {
 	const headers: Record<string, string> = {
 		"Content-Type": "text/html; charset=utf-8",
 		"Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
@@ -125,16 +124,6 @@ async function htmlResponse(
 		...securityHeaders(),
 		...init?.headers,
 	};
-	const accept = request.headers.get("accept-encoding") ?? "";
-	if (html.length > 1024 && accept.includes("gzip")) {
-		const stream = new Blob([html])
-			.stream()
-			.pipeThrough(new CompressionStream("gzip"));
-		return new Response(stream, {
-			status: init?.status ?? 200,
-			headers: { ...headers, "Content-Encoding": "gzip" },
-		});
-	}
 	return new Response(html, { status: init?.status ?? 200, headers });
 }
 
@@ -226,15 +215,15 @@ export const Route = createFileRoute("/api/proxy")({
 					if (!cached.fresh) {
 						revalidateInBackground(url, target, proxyOrigin, cacheUrl);
 					}
-					return htmlResponse(request, cached.entry.html);
+					return htmlResponse(cached.entry.html);
 				}
 
 				try {
 					const html = await renderAndCache(url, target, proxyOrigin, cacheUrl);
-					return htmlResponse(request, html);
+					return htmlResponse(html);
 				} catch (error) {
 					if (error instanceof BrowserPoolBusyError) {
-						return htmlResponse(request, proxyBusyPage(), {
+						return htmlResponse(proxyBusyPage(), {
 							status: 503,
 							headers: {
 								"Retry-After": "2",
@@ -243,7 +232,7 @@ export const Route = createFileRoute("/api/proxy")({
 						});
 					}
 					console.error("Proxy render failed:", error);
-					return htmlResponse(request, proxyErrorPage(url), {
+					return htmlResponse(proxyErrorPage(url), {
 						headers: { "Cache-Control": "no-store" },
 					});
 				}
